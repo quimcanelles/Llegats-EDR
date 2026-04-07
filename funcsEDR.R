@@ -1,27 +1,27 @@
 #### EDR ####
 
 #Relative Position to Retra-EDR
-#@ Per cada estat de cada plot miro a quin és el punt més proper que tinc de ReTra
-#@ Llavors miro que si aquest punt està a la part capdavantera=final (1) o trasera=inici (0) de ReTra
-#@ Per cada plot miro el punt màxim, mínim i mig. És a dir, l'estat més capdavanter, el més trasero i el mig dels 3 estats per plot
+#@ For each state of each plot I look at what is the closest point I have of ReTra
+#@ Then I look at whether this point is at the leading=end (1) or rear=start (0) of ReTra
+#@ For each plot I look at the maximum, minimum and middle point. That is, the leading, rearmost and middle state of the 3 states per plot
 compute_relative_positions <- function(ReTraSel, traj) {
-  #Extreure índexs de segments
+  #Extract segment indexes
   segment_indices <- unlist(lapply(ReTraSel$Segments , function(s) {
     traj_id <- gsub("\\[.*", "", s)
     rng     <- gsub(".*\\[|\\]", "", s)
     st      <- as.numeric(strsplit(rng, "-")[[1]])
     paste0(traj_id, "_", st[1]:st[2])}))
-  #Codi de tots els estats del dataset original
+  #Code of all states of the original dataset
   all_states <- paste0(traj$metadata$sites, "_", traj$metadata$surveys)
-  #Índexs dins d'all_states
+  #Índexes from all_states
   RT_idx <- match(segment_indices, all_states)
-  #Distàncies de tota la matriu d’estats als punts de ReTra
+  #Distances of the states matrix from ReTra points
   dmat <- as.matrix(traj$d)
-  # Posicions relatives
+  # Relative position
   relative_pos <- apply(dmat[, RT_idx, drop = FALSE], 1, 
                         function(v) {nearest <- which.min(v)
                         (nearest - 1) / (length(RT_idx) - 1)})
-  # Output agrupat per trajectòria
+  # Output aggegated by trajectory
   df_rel <- data.frame(Codigo = traj$metadata$sites,
                        State  = traj$metadata$surveys,RelPos = relative_pos) %>%
     dplyr::group_by(Codigo) %>%
@@ -38,10 +38,10 @@ edr_fn <- function(sp = NULL,ifnCAP = NULL,RetraT = NULL,ForRetraT = NULL,EDRpar
   #@sp="24"
   #@ sp=NULL; ifnCAP = ifn.CAP.PPinaster; RetraT = "T3"; ForRetraT = "T2"
   
-  ## Params o EDRparams
+  ## Params or EDRparams
   if (!is.null(sp)) {
     pars <- EDRparams_df[EDRparams_df$sp == sp, ]
-    if (nrow(pars) != 1) stop("sp no única o no trobada a EDRparams_df")
+    if (nrow(pars) != 1) stop("sp not present in EDRparams_df")
     
     if (is.null(ifnCAP))    ifnCAP    <- pars$ifnCAP
     if (is.null(RetraT))    RetraT    <- pars$RetraT
@@ -49,7 +49,7 @@ edr_fn <- function(sp = NULL,ifnCAP = NULL,RetraT = NULL,ForRetraT = NULL,EDRpar
   }
   
   
-  ## 1. Distancia d'estat i trajectories
+  ## 1. State distances and trajectories
   if (is.character(ifnCAP)) {
     ifnCAPspp <- get(ifnCAP, envir = .GlobalEnv)
   } else {ifnCAPspp <- ifnCAP}
@@ -75,7 +75,7 @@ edr_fn <- function(sp = NULL,ifnCAP = NULL,RetraT = NULL,ForRetraT = NULL,EDRpar
   ReTra <- retra_edr(d = dStates,trajectories = traj$metadata$sites,states = as.integer(traj$metadata$surveys),minSegs = 6)
   ReTraFor <- retra_edr(d = d_sub,trajectories = traj_names[idx],states = states_all[idx],minSegs = 6)
   
-  # Selecció T
+  # Selections of T
   ReTraSel <- ReTra[[RetraT]]
   ReTraForSel <- ReTraFor[[ForRetraT]]
   
@@ -101,23 +101,23 @@ edr_fn <- function(sp = NULL,ifnCAP = NULL,RetraT = NULL,ForRetraT = NULL,EDRpar
   
   #Loop
   for (p in parcelas_unique) { #p="083545"
-    # 1. dDis respecte TOTES forest
+    # 1. dDis according ALL forest
     refs_for <- setdiff(forest_plots, p) #Forest
     refs_Nofor <- setdiff(Noforest_plots, p) #NoForest
     refs_all <- setdiff(parcelas_unique, p) #all
     
     if (length(refs_Nofor) > 0) {
-      # trajectòries forest
+      # forest trajectories
       traj_forest <- intersect(traj_names, forest_plots)
       traj_Noforest <- intersect(traj_names, Noforest_plots)
       traj_all <- intersect(traj_names, parcelas_unique)
       
-      # assegurem que p hi sigui (si és NoForest)
+      # P has to be present (if NoForest)
       if (!(p %in% traj_forest)) {  traj_forest <- c(traj_forest, p) }
       if (!(p %in% traj_Noforest)) {  traj_Noforest <- c(traj_Noforest, p) }
       if (!(p %in% traj_all)) {  traj_all <- c(traj_all, p) }
       
-      # subsetting de la matriu de distàncies
+      # subsetting distances matrix
       dTraj_forest <- dmat[traj_forest, traj_forest, drop = FALSE]
       dTraj_Noforest <- dmat[traj_Noforest, traj_Noforest, drop = FALSE]
       dTraj_all <- dmat[traj_all, traj_all, drop = FALSE]
@@ -170,17 +170,17 @@ create_density_qqplot <- function(data, variable) {
     print("La variable no és numèrica.")
     return(NULL)
   }
-  # Crear gràfic de densitat
+  # Creat density plot
   density_plot <- ggplot(data, aes_string(x = variable)) +
     geom_density(fill = "skyblue", color = "black") +
     labs(x = variable, y = "Densitat") +
     ggtitle("Gràfic de densitat")
-  # Crear Q-Q plot
+  # Create Q-Q plot
   qq_plot <- ggplot(data, aes(sample = .data[[variable]])) +
     geom_qq() +
     labs(x = "Quantils teòrics", y = "Quantils observats") +
     ggtitle("Q-Q plot")
-  # Mostrar els dos gràfics de costat
+  # Grid
   grid.arrange(density_plot, qq_plot, ncol = 2)
 }
 
@@ -235,8 +235,8 @@ ModTestEDR_fn = function(data, var, sub_sp = NULL) {
   mod_lm  = lm(form_lm, data = df_var)
   
   #GAMM 
-  n_xy <- nrow(unique(df_var[, c("CoordX", "CoordY")])) #punts espacials única
-  k_xy <- min(50, max(10, floor(n_xy / 2)))# k adaptatiu
+  n_xy <- nrow(unique(df_var[, c("CoordX", "CoordY")]))
+  k_xy <- min(50, max(10, floor(n_xy / 2)))# k adaptative
   
   form_gam_full <- as.formula(paste(var,
     "~ For_NoFor56 + tmean_wc + prep_wc_log + SoilQuality + ", #sp +
@@ -246,8 +246,8 @@ ModTestEDR_fn = function(data, var, sub_sp = NULL) {
     "~ For_NoFor56 + tmean_wc + prep_wc_log + SoilQuality + ", #sp +
     sprintf("s(CoordX, CoordY, bs='tp', k=%d)", k_xy)))
   
-  mod_gam <- tryCatch(gam(form_gam_full, data = df_var, method = "REML"), #prova amb reg
-    error = function(e) {gam(form_gam_noreg, data = df_var, method = "REML")}) #si no hi ha prou regions, sense reg
+  mod_gam <- tryCatch(gam(form_gam_full, data = df_var, method = "REML"), #test with reg
+    error = function(e) {gam(form_gam_noreg, data = df_var, method = "REML")}) #if not enough "reg", remove "reg"
   
   
   #Moran
@@ -256,7 +256,7 @@ ModTestEDR_fn = function(data, var, sub_sp = NULL) {
   resGamm <- residuals(mod_gam)
   
   coords <- cbind(df_var$CoordX, df_var$CoordY)
-  knn <- knearneigh(coords, k = 5) # Per cada punt, els 5 més propers en l'espai
+  knn <- knearneigh(coords, k = 5) # 5 closest points for each point
   nb <- knn2nb(knn)
   lw <- nb2listw(nb, style = "W")
   
@@ -272,7 +272,7 @@ ModTestEDR_fn = function(data, var, sub_sp = NULL) {
 extract_gamm_terms <- function(mod, sp, var_resp) {
   sm <- mod$gammSum
   
-  # paramètrics (For_NoFor56, Conti, etc.)
+  # parametrics (For_NoFor56, Conti, etc.)
   if (!is.null(sm$p.table)) {
     param <- as.data.frame(sm$p.table)
     param$var_expl <- rownames(param)
@@ -285,11 +285,10 @@ extract_gamm_terms <- function(mod, sp, var_resp) {
   out$sp <- sp
   out$var_resp <- var_resp
   
-  # estandarditzar noms
+  # Names
   names(out)[names(out) == "Estimate"] <- "estimate"
   names(out)[grepl("Pr", names(out))] <- "p_val"
   
   out[, c("sp", "var_resp", "var_expl", "estimate", "p_val", "type")]
 }
-
 
