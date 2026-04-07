@@ -85,7 +85,7 @@ plots <- lapply(sp_list,
 wrap_plots(plots, ncol = 4)
 
 
-#Opció 3D
+#Option 3D
 library(plotly)
 
 kk <- edr_df %>% filter(sp == "24")
@@ -127,12 +127,12 @@ plot_violin_edr <- function(data, metric, sp_id, ylab = metric, ylim = NULL) {
                                 levels = c("Forest", "NoForest"),
                                 labels = c("Pre-existing", "New forests")))
   
-  # calcular n per categoria
+  # n per category
   n_df <- df %>%
     group_by(For_NoFor56) %>%
     summarise(n = n(), .groups = "drop")
   
-  # construir labels de l'eix X amb n
+  # X Labels with n
   x_labels <- setNames(
     paste0(levels(df$For_NoFor56), "\n(n = ", n_df$n, ")"),
     levels(df$For_NoFor56))
@@ -157,7 +157,7 @@ plot_violin_edr <- function(data, metric, sp_id, ylab = metric, ylim = NULL) {
     ) +
     labs( y = ylab, x = NULL) #title = paste("Species", sp_id),
   
-  # aplicar límits si existeixen
+  # limits in case they exist
   if (!is.null(ylim)) {
     p <- p + coord_cartesian(ylim = ylim)
   }
@@ -268,15 +268,15 @@ ProdIFN3 = Mayores_exs_IFN3 %>%
     n_sp = n_distinct(Especie, na.rm = TRUE),
     n_trees = round(sum(N, na.rm = TRUE)),    
     top_sp_trees = names(sort(table(Especie), decreasing = TRUE))[1],
-    top_sp_BA = { # BA per espècie: top_sp
+    top_sp_BA = { # BA per sp: top_sp
       BA_sp <- tapply(G * N, Especie, sum, na.rm = TRUE)
       names(BA_sp)[which.max(BA_sp)]},
     BA_mainSp = {
       BA_sp <- tapply(G * N, Especie, sum, na.rm = TRUE)
       max(BA_sp, na.rm = TRUE)
     },
-    Dn_gini = { # Coeficient de Gini dels diàmetres: 0=uniforme; 1=contrastat
-      x <- rep(Dn, N)  # expandeix pels peus
+    Dn_gini = { # Gini for dbh: 0=uniforme; 1=contrastat
+      x <- rep(Dn, N)  # expanded for nº trees
       if(length(x) > 1) {
         x <- sort(x)
         n <- length(x)
@@ -285,7 +285,7 @@ ProdIFN3 = Mayores_exs_IFN3 %>%
       else 
       {NA_real_}},
     .groups = "drop")%>%
-  mutate(Parcela = paste0(Codigo, Tipo_Parc),#agregar ID
+  mutate(Parcela = paste0(Codigo, Tipo_Parc),#aggegate ID
          IFN = 3) 
 
 ##IFN4
@@ -311,8 +311,8 @@ ProdIFN4 = Mayores_exs_IFN4 %>%
       BA_sp <- tapply(G * N, Especie, sum, na.rm = TRUE)
       max(BA_sp, na.rm = TRUE)
     },
-    Dn_gini = { # Coeficient de Gini dels diàmetres: 0=uniforme; 1=contrastat
-      x <- rep(Dn, N)  # expandeix pels peus
+    Dn_gini = {
+      x <- rep(Dn, N)
       if(length(x) > 1) {
         x <- sort(x)
         n <- length(x)
@@ -321,11 +321,11 @@ ProdIFN4 = Mayores_exs_IFN4 %>%
       else 
       {NA_real_}},
     .groups = "drop")%>%
-  mutate(Parcela = paste0(Codigo, Tipo_Parc),#agregar ID
+  mutate(Parcela = paste0(Codigo, Tipo_Parc),
          IFN = 4) 
 
 
-#Tot junt
+#All together
 abund <- bind_rows(ProdIFN2, ProdIFN3, ProdIFN4) %>% 
   mutate(ID = paste0(Codigo, "_", IFN)) %>%
   filter(Tipo_Parc == "A1") %>%
@@ -341,6 +341,7 @@ abund <- bind_rows(ProdIFN2, ProdIFN3, ProdIFN4) %>%
     top_sp_BA2 = str_pad(top_sp_BA2, width = 3, side = "left", pad = "0"))
 
 abund$For_NoFor56 = ifelse(is.na(abund$For_NoFor56) & abund$top_sp_BA2=="026", "NoForest", abund$For_NoFor56)
+
 
 #### Plot ####
 #Function
@@ -492,7 +493,7 @@ NspIFN4 = Mayores_exs_IFN4 %>%
          IFN = 4) %>% 
   select(Parcela, Codigo, nArbol, Especie,IFN)
 
-#Tot junt
+#All together
 Nsp_all <- bind_rows(NspIFN2, NspIFN3, NspIFN4) %>% 
   group_by(Codigo) %>%
   filter(n_distinct(IFN) > 2) %>% 
