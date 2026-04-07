@@ -49,7 +49,7 @@ fires = st_read("C:/Users/quimc/OneDrive - udl.cat/Dades/Fires_Spain/Fires_Spain
   filter(anyo > 1985 & anyo < 2016)
 #st_crs(fires); st_crs(pts)
 
-#Intersecció
+#Intersection
 idx_burned <- st_intersects(pts, fires, sparse = FALSE)
 pts$burned_8615 <- apply(idx_burned, 1, any)
 
@@ -94,9 +94,9 @@ cor_matrix <- round(cor(na.omit(datast[, c(#"BA_total_log","Dn_mean_log","Dn_sd_
                                            "dDis_all","LengthTraj","RelPosAll_mean",
                                             "tmean_wc","prep_wc_log","SoilQuality","Conti")])),3) #
 corrplot(cor_matrix, method = "color")
-## ntrees està relacionat amb BA i DN. Eliminar ntrees
-##DnSd i DnGini correlacionats, només un
-#Prep i Conti estan 0.65. Es pot gnorar Conti.
+## ntrees correlated with BA i DN. Remove ntrees
+##DnSd and DnGini correlated, select one
+#Prep and Conti correlated (0.65). Remove Conti.
 
 ###VIF
 mod = lm(RelPosAll_mean ~ as.factor(For_NoFor56)+tmean_wc_log + prep_wc_log + SoilQuality + Conti, data = datast) #dDis_all, LengthTraj, RelPosAll_mean
@@ -134,7 +134,7 @@ summary <- data %>%
   )
 
 summary_wide <- summary %>%
-  select(-n) %>%   # si no vols considerar la mida de mostra
+  select(-n) %>%   # hidding sample size
   pivot_longer(
     cols = -c(sp, For_NoFor56),
     names_to = "metric",
@@ -150,7 +150,7 @@ summary_wide <- summary %>%
 
 
 #### All spp ####
-ModTestEDR_fn #Considerar si incloure Conti com a variable predictiva o no.
+ModTestEDR_fn #Add Conti?
 
 #Arrange data
 datast = datast %>%   mutate(
@@ -214,7 +214,7 @@ for (i in spp) {
                                error = function(e) NA_real_)
   }
 }
-#@ Un cop provat amb MoranGamm i MoranLm, dona molts menys problemes Gamm. Ens quedem aquest model
+#@ MoranGamm is less problematic than MoranLM
 
 
 #Models
@@ -224,7 +224,7 @@ tab_model(ModEDRsp$"24"$modLength_spp$gamm)
 
 
 ##Interpretació
-#@ Es pot mirar també sobre el model (lm), però els resultats no son gaire millors a més dels problemes amb Moran
+#@ Test lm or gam. Gam has better Moran and results are similar than lm
 Results_df <- do.call(rbind,
                       lapply(names(ModEDRsp), function(sp) {
                         do.call(rbind,
@@ -255,7 +255,7 @@ ggplot(ForNoFor_df,aes(x = sp,y = var_resp)) +
   theme_minimal() +
   labs(color = "Estimate",shape = "p < 0.05")
 
-#% de canvi entre Forest NoForest
+#% of change Forest NoForest
 kk = data %>% 
   group_by(For_NoFor56, sp) %>% 
   summarise(mDis = mean(dDis_all),
