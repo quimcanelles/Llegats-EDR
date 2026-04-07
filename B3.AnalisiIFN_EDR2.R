@@ -12,6 +12,7 @@ library(IFNr)
 
 
 #Load
+#@ Download IFN data from: https://www.miteco.gob.es/es/biodiversidad/temas/inventarios-nacionales/inventario-forestal-nacional.html
 load("C:/Users/quimc/OneDrive - udl.cat/Dades/IFN/IFN2_Spain.Rdata")
 load("C:/Users/quimc/OneDrive - udl.cat/Dades/IFN/IFN3_Spain.Rdata")
 load("C:/Users/quimc/OneDrive - udl.cat/Dades/IFN/IFN4_Spain.Rdata")
@@ -22,7 +23,7 @@ source("Rscripts/funcsEDR.R")
 
 #Arrange Quercus ilex ballota
 parceles_045_245 <- PCMayores_IFN4 %>%filter(Especie %in% c("045", "245")) %>%
-  distinct(Codigo, Especie) %>%count(Codigo) %>%filter(n == 2) #@ A les provincies d'interès no hi ha barreja de Ilex ilex i Ballota
+  distinct(Codigo, Especie) %>%count(Codigo) %>%filter(n == 2) #@ No problem in studied provinces
 
 ballota = PCMayores_IFN4 %>%filter(Sps_name=="Quercus ilex ssp. ballota") %>% distinct(Codigo) %>% pull(Codigo)
 
@@ -43,47 +44,47 @@ sp_code = PCMayores_IFN3 %>% dplyr::select(Especie, Sps_name)%>%
 ### 1. Clean data ####
 
 ##IFN2 
-# quitar plantaciones 
+# No plantations
 no_plant_ifn2 <- PCDatosMap_IFN2 |> 
   filter(MASAB1 != "1"| is.na(MASAB1)) |> pull(Codigo)
 
-# Quitar gestión (cortas)
+# No management (cortas)
 no_cortas_ifn2 <- PCDatosMap_IFN2 |> 
   filter(CORTAS == "0" | is.na(CORTAS))|> pull(Codigo)
 
-# Quitar gestión (mejora)
+# No management (mejora)
 no_mejora_ifn2 <- PCDatosMap_IFN2 |> 
   filter(TRAVUELO1 == "0" | is.na(TRAVUELO1))|> pull(Codigo)
 
 
 ## IFN3 
-# quitar plantaciones 
+# No plantations
 no_plant_ifn3 <- PCEspParc_IFN3 |> 
   filter(OrgMasa1 == "1") |> pull(Codigo)
 
-# Quitar gestión (cortas)
+# No management (cortas)
 no_cortas_ifn3 <- PCParcelas_IFN3 |> 
   filter(CortaReg == "0" | is.na(CortaReg))|> pull(Codigo)
 
-# Quitar gestión (mejora)
+# No management (mejora)
 no_mejora_ifn3 <- PCParcelas_IFN3 |> 
   filter(MejVue1 == "0" | is.na(MejVue1))|> pull(Codigo)
 
 
 ## IFN4 
-# quitar plantaciones 
+# No plantations
 no_plant_ifn4 <- PCEspParc_IFN4 |> 
   filter(OrgMasa1 == "1") |> pull(Codigo)
 
-# Quitar gestión (cortas)
+# No management (cortas)
 no_cortas_ifn4 <- PCParcelas_IFN4 |> 
   filter(CortaReg == "0" | is.na(CortaReg))|> pull(Codigo)
 
-# Quitar gestión (mejora)
+# No management (mejora)
 no_mejora_ifn4 <- PCParcelas_IFN4 |> 
   filter(MejVue1 == "0" | is.na(MejVue1))|> pull(Codigo)
 
-# Quitar tocones
+# No "tocones"
 no_tocones_ifn4 <- PCMayores_IFN4 |> 
   mutate(Tocon = if_else(OrdenIf4 == "444", "Si","No")) |> 
   group_by(Codigo, Tipo_Parc, Tocon) |> 
@@ -109,8 +110,8 @@ filtros_glob  <- Reduce(intersect, list(filtros_IFN2, filtros_IFN3,filtros_IFN4)
 rm(no_cortas_ifn2, no_cortas_ifn3, no_cortas_ifn4, no_mejora_ifn2, no_mejora_ifn3, no_mejora_ifn4,
    no_plant_ifn2, no_plant_ifn3, no_plant_ifn4, no_tocones_ifn4,
    PCDatosMap_IFN2, PCEspParc_IFN3, PCEspParc_IFN4, PCParcelas_IFN3,PCParcelas_IFN4)
-#*** això és per tot ESP.
-#*** considera que per NAV no ens serveix IFN2
+#*** Code for all ESP.
+#*** IFN2 is not useful for NAV region
 
 
 
@@ -122,13 +123,13 @@ pts <- st_as_sf(real_coor_spain,coords = c("XETRS89_H30", "YETRS89_H30"),crs = 2
 pts$is_ifn <- TRUE
 
 
-#Incendis
+#Fires
 fires = st_read("C:/Users/quimc/OneDrive - udl.cat/Dades/Fires_Spain/Fires_Spain.shp") %>% 
   filter(anyo > 1985 & anyo < 2016)
 
 #st_crs(fires); st_crs(pts)
 
-#Intersecció
+#Intersection
 idx_burned <- st_intersects(pts, fires, sparse = FALSE)
 pts$burned_8615 <- apply(idx_burned, 1, any)
 
@@ -157,7 +158,7 @@ df_parcelas = data%>%
     prov %in% c(11, 29) ~ "AndaluciaS"))%>%
   distinct()
 
-## Treure deveses
+## No "dehesas"
 ggplot(filter(df_parcelas, top_sp_BA==45), aes(x = Dn_mean, y = n_trees, color = Region)) +
   geom_point(size = 2) +                      
   labs(x = "Dn_mean",y = "Density (n_trees)",title = "Quercus ilex") +
@@ -174,7 +175,7 @@ id_deveses = df_parcelas %>% filter(top_sp_BA==45) %>%
 # IFN2
 PCMayores_IFN2_v2 = PCMayores_IFN2 %>% 
   mutate(Especie = str_pad(as.character(Especie), width = 3, pad = "0"))%>%
-  mutate(Tipo_Parc="A1") %>% #no existeix Tipo_Parc a IFN2, però és necessari per get_BA()
+  mutate(Tipo_Parc="A1") %>% #Tipo_Parc does not exist in IFN2, but it is necessary for get_BA()
   mutate(Parcela = paste0(Codigo, Tipo_Parc))%>%
   left_join(prov_code) %>%
   left_join(sp_code)
@@ -196,23 +197,23 @@ ab_ifn4 <- get_BA(IFN = "IFN4", df = filter(PCMayores_IFN4, Codigo %in% filtros_
   mutate(Edition = 4)%>%
   mutate(Parcela = paste0(Codigo, Tipo_Parc)) %>%
   mutate(Sps_name = case_when(Sps_name == "Quercus ilex ssp. Ilex" ~ "Quercus ilex",
-                              TRUE ~ Sps_name )) #*mirar més sinònims o agrupacions
+                              TRUE ~ Sps_name ))
 
 #Global
 abund2 <- bind_rows(ab_ifn2, ab_ifn3, ab_ifn4) |> 
   mutate(ID = paste0(Codigo, "_", Edition)) %>% #agregar ID
   filter(!is.na(CD)) %>%
-  filter(Tipo_Parc=="A1")%>%#!!* filtrar per tipus de parcela?
-  group_by(Codigo) %>% #Filtrar para eliminar las que tienen menos de 2 ediciones del IFN
+  filter(Tipo_Parc=="A1")%>%#!!* Filter for Tipo_Parc?
+  group_by(Codigo) %>% #Filter those with less than 2 IFN editions
   filter(n_distinct(Edition) > 2) %>% 
   ungroup() %>%
-  #Només BCN i And
+  #Only BCN i And
   filter(Prov_Name %in% c("Barcelona", "Cadiz", "Cordoba", "Jaen", "Malaga")) %>%
   mutate(Region = case_when(
       Prov_Name == "Barcelona" ~ "Barcelona",
       Prov_Name %in% c("Cordoba", "Jaen") ~ "AndaluciaN",
       Prov_Name %in% c("Cadiz", "Malaga") ~ "AndaluciaS"))%>%
-  #Edicio especies
+  #Species edition
   mutate(
     Sps_name2 = case_when(
       str_detect(Especie, "46$") ~ "Quercus suber",
@@ -226,12 +227,12 @@ abund2 <- bind_rows(ab_ifn2, ab_ifn3, ab_ifn4) |>
 
 #Test species
 df_mainsp <- abund2 %>%
-  group_by(Codigo, Edition, Sps_name2) %>% # BA per espècie
+  group_by(Codigo, Edition, Sps_name2) %>% # BA per species
   summarise(BA_tot = sum(BA, na.rm = TRUE), .groups = "drop") %>%
-  group_by(Codigo, Edition) %>% # BA total de la parcel·la
+  group_by(Codigo, Edition) %>% # BA total per plot
   mutate(BA_parcela = sum(BA_tot, na.rm = TRUE),
          prop_BA = BA_tot / BA_parcela) %>%
-  slice_max(order_by = BA_tot, n = 1, with_ties = FALSE) %>% # espècie dominant
+  slice_max(order_by = BA_tot, n = 1, with_ties = FALSE) %>% # Dominant sp
   #filter(prop_BA >= 0.5) %>%# filtre del 50 %
   ungroup() %>%
   select(Codigo, Edition, MainSp = Sps_name2) %>%
@@ -248,7 +249,7 @@ table(df_mainsp$MainSpIFN4[df_mainsp$MainSpIFN4=="Quercus ilex ssp. ballota"])
 sample <- abund2 %>% group_by(Codigo) %>% 
   filter(all(c(2,3,4) %in% Edition)) %>% 
   ungroup() %>% distinct(Codigo, Region) %>% 
-  group_by(Region) %>%  slice_sample(n = 200) %>% # 200 parcel·les per CCAA 
+  group_by(Region) %>%  slice_sample(n = 200) %>% # 200 plots per CCAA 
   ungroup()
 abundSample <- abund2 %>% filter(Codigo %in% sample$Codigo) #600 over 1499
 
@@ -348,8 +349,8 @@ ifn.CAP.QIlexAnd <- CAP(ifnQIlexAnd)
 
 ### 3. Ecological Dynamic Regimes ####
 
-#### 3.1. Distancia d'estat i trajectories ####
-# Distància entre estats (cada estat = parcel·la+edition)
+#### 3.1. State distances and trajectories ####
+# Distances between states (each state = plot+edition)
 dStates <- vegdiststruct(ifn.CAP.PHalep, type = "cumulative", method = "bray") #ifn.CAP, ifn.CAP.BCN, ifn.CAP.ANDno, ifn.CAP.ANDsu
 as.matrix(dStates)[1:6, 1:6]
 
@@ -363,10 +364,10 @@ estados <- str_sub(labels(dStates), 8)
 
 #Traj
 traj <- defineTrajectories(d = dStates, sites = parcelas, surveys = as.integer(estados))
-# Espacio de segmentos
+# Segment space
 dSegm <- segmentDistances(traj,distance.type = "directed-segment")
-# Espacio de trayectorias
-dTraj <- trajectoryDistances(traj,distance.type = "DSPD") #esta es la buena!!!! disimilaridad de trayectorias.
+# Trajectories spaces
+dTraj <- trajectoryDistances(traj,distance.type = "DSPD") #Use this!!!! Dissimility of trajectories
 
 
 #### 3.2. Plots ####
@@ -375,7 +376,7 @@ mds <- smacof::mds(dStates, ndim =3)
 #kk=as.data.frame(mds$conf)
 
 plot_edr(
-  #as.matrix(dStates), #plotear per sp. leftjoin parcela, estado, spp principal, dStates, color
+  #as.matrix(dStates), #plot by sp. leftjoin parcela, estado, spp principal, dStates, color
   mds$conf,
   trajectories = parcelas,
   states = as.integer(estados),
@@ -386,8 +387,8 @@ plot_edr(
   state.colors = c('orange','green','blue')) #IFN2 orange; IFN3 green; IFN4 blue
 
 
-## Plot segons condicions
-# Afegir df_parcelas info
+## Plot according conditions
+# Add df_parcelas info
 df_states <- tibble(  id = labels(dStates),Codigo = str_sub(id, 1, 6),
                       Estado = as.integer(str_sub(id, 8)))%>%
   left_join(unique(df_parcelas%>%select(c(Codigo,For_NoFor56,top_sp_BA,Region ))), by = "Codigo")
@@ -422,10 +423,10 @@ legend("topright", legend = sp_levels,col = sp_colors,pch = 16,pt.cex = 1.5, bty
 
 
 #### 3.3. RETRA-EDR ####
-# extracció de trajectòries representatives per tot el conjunt (o per cluster)
-traj_names <- traj$metadata$sites      # vector de trajectòries (p.ex. "123456")
-states_all <- traj$metadata$surveys    # vector amb l'estat IFN corresponent
-d_traj <- traj$d                       # distància entre trajectòries (classe 'dist')
+#extract RetRa for all plots together
+traj_names <- traj$metadata$sites      # Trjectory vector (p.ex. "123456")
+states_all <- traj$metadata$surveys    # Vector with state and corresponding IFN. vector amb l'estat IFN corresponent
+d_traj <- traj$d                       # Distance between traj (classe 'dist')
 
 #Only forest
 forest_plots <- df_parcelas$Codigo[df_parcelas$For_NoFor56=="Forest" & df_parcelas$Codigo %in% unique(parcelas)]
@@ -445,7 +446,7 @@ plot(x = ReTra, d = dStates, trajectories = traj$metadata$sites, states =  as.in
      traj.colors = "lightblue", RT.colors = "orange", sel.color = "darkgreen",
      link.lty = 1, asp = 1, main = "Representative trajectories - EDR")
 
-#Seleccionar la millor
+#Select the best one
 ReTraSel = ReTra$T3 
 ReTraForSel = ReTraFor$T1 
 
@@ -474,24 +475,24 @@ df_dis <- data.frame(Codigo = parcelas_unique,dDis_all = NA_real_, dDis_forest =
 
 #Loop
 for (p in parcelas_unique) { #p="083545"
-  # 1. dDis respecte TOTES forest
+  # 1. dDis according ALL
   # referències forest excloent p
   refs_for <- setdiff(forest_plots, p) #Forest
   refs_Nofor <- setdiff(Noforest_plots, p) #NoForest
   refs_all <- setdiff(parcelas_unique, p) #all
   
   if (length(refs_Nofor) > 0) {
-    # trajectòries forest
+    # Traj forest
     traj_forest <- intersect(traj_names, forest_plots)
     traj_Noforest <- intersect(traj_names, Noforest_plots)
     traj_all <- intersect(traj_names, parcelas_unique)
     
-    # assegurem que p hi sigui (si és NoForest)
+    # p in the data (in case of NoForest)
     if (!(p %in% traj_forest)) {  traj_forest <- c(traj_forest, p) }
     if (!(p %in% traj_Noforest)) {  traj_Noforest <- c(traj_Noforest, p) }
     if (!(p %in% traj_all)) {  traj_all <- c(traj_all, p) }
     
-    # subsetting de la matriu de distàncies
+    # subsetting distances matrix
     dTraj_forest <- dmat[traj_forest, traj_forest, drop = FALSE]
     dTraj_Noforest <- dmat[traj_Noforest, traj_Noforest, drop = FALSE]
     dTraj_all <- dmat[traj_all, traj_all, drop = FALSE]
@@ -548,7 +549,7 @@ EDRparams_df <- data.frame(
 edr_fn
   compute_relative_positions
 
-#Un cas
+#Single case
 # kk=edr_fn(ifnCAP = ifn.CAP.PPinaster, RetraT = "T3", ForRetraT = "T1")
 
 #All species
